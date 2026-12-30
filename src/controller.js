@@ -398,10 +398,14 @@ export class ZipCaptionsController extends InstanceBase {
         );
         return;
       }
-      if (this.state.tabRoute && this.state.tabRoute !== "captions") {
+      if (
+        this.state.tabRoute &&
+        this.state.tabRoute !== "captions" &&
+        this.state.tabRoute !== "broadcast"
+      ) {
         this.log(
           "warn",
-          `Cannot open Document PiP: Zip Captions tab must be on the main captions screen (/) rather than "${this.state.tabRoute}".`,
+          `Cannot open Document PiP: Zip Captions tab must be on the captions (/) or broadcast (/stream) screen rather than "${this.state.tabRoute}".`,
         );
         return;
       }
@@ -411,6 +415,12 @@ export class ZipCaptionsController extends InstanceBase {
           "Cannot open Document PiP: Connected browser does not support Document Picture-in-Picture.",
         );
         return;
+      }
+      if (this.state.pipSupported === null) {
+        this.log(
+          "info",
+          "Document PiP support not yet reported by content script (refresh the Zip Captions tab if you recently reloaded the extension); attempting local PiP hotkey anyway.",
+        );
       }
       if (this.state.shortcutsEnabled === false) {
         this.log(

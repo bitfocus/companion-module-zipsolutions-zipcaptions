@@ -33,7 +33,7 @@ const DEFAULT_STATE = {
   translationDownloadProgress: 0,
 
   // Document PiP & Fullscreen
-  pipSupported: false,
+  pipSupported: null,
   pipActive: false,
   pipContent: "translated",
   fullscreenActive: false,
@@ -155,7 +155,7 @@ export function stateToVariableValues(state, extensionConnected) {
     translation_model_status: state.translationModelStatus,
     translation_download_progress: state.translationDownloadProgress,
 
-    pip_supported: state.pipSupported,
+    pip_supported: Boolean(state.pipSupported),
     pip_active: state.pipActive,
     pip_content: state.pipContent,
     toggle_pip_shortcut: state.togglePipShortcut,

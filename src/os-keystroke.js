@@ -384,7 +384,7 @@ export async function sendLocalKeystroke(
       /not allowed|assistive access|1002/i.test(`${stderr}\n${message}`)
     ) {
       throw new Error(
-        "macOS blocked sending the PiP shortcut. Grant Companion Accessibility permission in System Settings → Privacy & Security → Accessibility (and Automation → System Events if prompted).",
+        "macOS blocked sending the PiP shortcut. Grant Companion permission in System Settings → Privacy & Security → Device Control and Data Access (macOS 27.0–27.2), System & App Protection Override (macOS 27.3+), or Accessibility (macOS 26 and earlier), plus Automation → System Events if prompted.",
       );
     }
 

@@ -175,7 +175,7 @@ export function getActionDefinitions(instance) {
     pip_toggle: {
       name: "Document PiP: Open / Close / Toggle",
       description:
-        "Opens, closes, or toggles Chrome's always-on-top Document PiP overlay. Closing works anywhere over WebSocket; opening focuses Zip Captions and sends the PiP shortcut locally (requires Companion and Chrome on the same machine, plus macOS Accessibility permission on macOS).",
+        "Opens, closes, or toggles Chrome's always-on-top Document PiP overlay. Closing works anywhere over WebSocket; opening focuses Zip Captions and sends the PiP shortcut locally (requires Companion and Chrome on the same machine, plus Device Control and Data Access / System & App Protection Override / Accessibility on macOS).",
       options: [
         {
           type: "dropdown",

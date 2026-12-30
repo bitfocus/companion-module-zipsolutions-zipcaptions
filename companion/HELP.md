@@ -37,8 +37,8 @@ Control [Zip Captions](https://zipcaptions.app) via the **Zip Captions Companion
 
 > **Browser Security Note:** Chrome requires a trusted user gesture to _open_ Document PiP (`requestWindow()`), _enter_ DOM fullscreen (`requestFullscreen()`), or perform a _first-time_ on-device translation model download.
 >
-> - **Opening Document PiP (same machine):** **Document PiP: Open / Close / Toggle** automatically focuses the Zip Captions tab, blurs any active input, and sends the OS keystroke matching your configured `togglePip` shortcut (default `I`, auto-synced from Zip Captions).
->   - **macOS:** Grant Companion **Accessibility** permission once in `System Settings → Privacy & Security → Accessibility` (and Automation → System Events if prompted).
+> - **Opening Document PiP (same machine):** **Document PiP: Open / Close / Toggle** automatically focuses the Zip Captions tab, blurs any active input, and sends the OS keystroke matching your configured `togglePip` shortcut (default `I`, auto-synced from Zip Captions). Note: captions must be started (**Listen** clicked at least once) on `/` or `/stream` for Zip Captions to open the PiP overlay.
+>   - **macOS:** Grant Companion permission once in `System Settings → Privacy & Security → Device Control and Data Access` (macOS 27.0–27.2), `System & App Protection Override` (macOS 27.3+), or `Accessibility` (macOS 26 and earlier), plus `Automation → System Events` if prompted.
 >   - **Windows:** Uses built-in PowerShell `SendKeys` (no extra install required).
 >   - **Linux:** Requires `xdotool` (e.g., `sudo apt install xdotool`).
 > - **Opening Document PiP (remote CompanionPi):** Closing PiP works over WebSocket from any machine, but OS keystroke opening only works when Companion and Chrome run on the same computer. For remote rigs, chain **Browser: Focus Zip Captions Tab** with **Bitfocus Listener** or **VICREO Listener** on the Chrome machine.

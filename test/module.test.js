@@ -152,6 +152,7 @@ test("stateToVariableValues populates every defined variable ID", () => {
   assert.equal(vals.connection_state, "connected");
   assert.equal(vals.caption_state, "unknown");
   assert.equal(vals.last_word, "");
+  assert.strictEqual(vals.pip_supported, false);
 });
 
 test("every preset references valid actions, feedbacks, and dropdown choices", () => {
@@ -463,6 +464,28 @@ test("toggleDocumentPip handles close, local open with focus wait, override, and
     focusDelayMs: 50,
   });
   assert.deepEqual(keystrokes, ["KeyK", "KeyM"]);
+
+  // Unknown pipSupported (null) proceeds rather than falsely blocking
+  instance.state.pipSupported = null;
+  await instance.toggleDocumentPip({
+    mode: "open",
+    focusDelayMs: 50,
+  });
+  assert.deepEqual(keystrokes, ["KeyK", "KeyM", "KeyK"]);
+  assert.ok(
+    harness
+      .getLogs()
+      .some((l) => l.level === "info" && l.msg.includes("not yet reported")),
+  );
+
+  // Broadcast route (/stream) also mounts recognition-render and is allowed
+  instance.state.pipSupported = true;
+  instance.state.tabRoute = "broadcast";
+  await instance.toggleDocumentPip({
+    mode: "open",
+    focusDelayMs: 50,
+  });
+  assert.deepEqual(keystrokes, ["KeyK", "KeyM", "KeyK", "KeyK"]);
 
   await instance.destroy();
 });
