@@ -1,0 +1,435 @@
+import {
+  CHOICES_COMMANDS,
+  NAVIGATE_ROUTES,
+  PIP_CONTENT_ACTION_CHOICES,
+  SPLIT_ORIENTATIONS,
+  TEXT_FLOWS,
+  TRANSLATION_LANGUAGES,
+  TRANSLATION_MODE_ACTION_CHOICES,
+  WINDOW_STATES,
+} from "./constants.js";
+
+export function getActionDefinitions(instance) {
+  return {
+    send_command: {
+      name: "Send Command to Zip Captions (Legacy)",
+      description:
+        "Backward-compatible action for Toggle Listen and Toggle Play/Pause.",
+      options: [
+        {
+          type: "dropdown",
+          id: "command",
+          label: "Command",
+          default: "TOGGLE_LISTEN",
+          choices: CHOICES_COMMANDS,
+        },
+      ],
+      callback: async (event) => {
+        if (event.options.command === "PLAY_PAUSE") {
+          instance.sendCommand("pause", { mode: "toggle" });
+        } else {
+          instance.sendCommand("listen", { mode: "toggle" });
+        }
+      },
+    },
+
+    listen_control: {
+      name: "Listen: Start / Stop / Toggle",
+      options: [
+        {
+          type: "dropdown",
+          id: "mode",
+          label: "Action",
+          default: "toggle",
+          choices: [
+            { id: "toggle", label: "Toggle" },
+            { id: "start", label: "Start Listening" },
+            { id: "stop", label: "Stop Listening" },
+          ],
+        },
+      ],
+      callback: async (event) => {
+        instance.sendCommand("listen", { mode: event.options.mode });
+      },
+    },
+
+    pause_control: {
+      name: "Recognition: Pause / Resume / Toggle",
+      options: [
+        {
+          type: "dropdown",
+          id: "mode",
+          label: "Action",
+          default: "toggle",
+          choices: [
+            { id: "toggle", label: "Toggle" },
+            { id: "pause", label: "Pause" },
+            { id: "resume", label: "Resume" },
+          ],
+        },
+      ],
+      callback: async (event) => {
+        instance.sendCommand("pause", { mode: event.options.mode });
+      },
+    },
+
+    clear_screen: {
+      name: "Clear Caption Screen",
+      description:
+        "Clears current caption history and live line across local view, broadcast peers, and OBS.",
+      options: [],
+      callback: async () => {
+        instance.sendCommand("clear_screen", {});
+      },
+    },
+
+    translation_enable: {
+      name: "Translation: Enable / Disable / Toggle",
+      options: [
+        {
+          type: "dropdown",
+          id: "mode",
+          label: "Action",
+          default: "toggle",
+          choices: [
+            { id: "toggle", label: "Toggle" },
+            { id: "on", label: "Enable" },
+            { id: "off", label: "Disable" },
+          ],
+        },
+      ],
+      callback: async (event) => {
+        instance.sendCommand("translation_enable", {
+          mode: event.options.mode,
+        });
+      },
+    },
+
+    translation_mode: {
+      name: "Translation: Set Display Mode",
+      options: [
+        {
+          type: "dropdown",
+          id: "mode",
+          label: "Display Mode",
+          default: "split",
+          choices: TRANSLATION_MODE_ACTION_CHOICES,
+        },
+      ],
+      callback: async (event) => {
+        instance.sendCommand("translation_mode", { mode: event.options.mode });
+      },
+    },
+
+    translation_target_language: {
+      name: "Translation: Set Target Language",
+      description:
+        "Switches the target translation language. First-time language pair downloads must still be triggered once inside Chrome.",
+      options: [
+        {
+          type: "dropdown",
+          id: "language",
+          label: "Target Language",
+          default: "es",
+          choices: TRANSLATION_LANGUAGES,
+        },
+      ],
+      callback: async (event) => {
+        instance.sendCommand("translation_target_language", {
+          language: event.options.language,
+        });
+      },
+    },
+
+    translation_orientation: {
+      name: "Translation: Split Orientation",
+      options: [
+        {
+          type: "dropdown",
+          id: "orientation",
+          label: "Orientation",
+          default: "toggle",
+          choices: [
+            { id: "toggle", label: "Toggle Stacked / Side-by-Side" },
+            ...SPLIT_ORIENTATIONS,
+          ],
+        },
+      ],
+      callback: async (event) => {
+        instance.sendCommand("translation_orientation", {
+          orientation: event.options.orientation,
+        });
+      },
+    },
+
+    translation_swap_panes: {
+      name: "Translation: Swap Caption Panes",
+      description:
+        "Exchanges original and translated pane positions without changing spoken/target languages.",
+      options: [],
+      callback: async () => {
+        instance.sendCommand("translation_swap_panes", {});
+      },
+    },
+
+    pip_content: {
+      name: "Document PiP: Set Feed Content",
+      options: [
+        {
+          type: "dropdown",
+          id: "content",
+          label: "PiP Content",
+          default: "cycle",
+          choices: PIP_CONTENT_ACTION_CHOICES,
+        },
+      ],
+      callback: async (event) => {
+        instance.sendCommand("pip_content", { content: event.options.content });
+      },
+    },
+
+    pip_close: {
+      name: "Document PiP: Close (Return to Window)",
+      description:
+        "Closes the floating Document PiP window. Opening PiP requires a direct browser gesture or OS hotkey (default: I after Focus Tab).",
+      options: [],
+      callback: async () => {
+        instance.sendCommand("pip_close", {});
+      },
+    },
+
+    fullscreen_exit: {
+      name: "DOM Fullscreen: Exit",
+      description:
+        "Exits browser element fullscreen. Use Window: State for programmatic fullscreen without a gesture.",
+      options: [],
+      callback: async () => {
+        instance.sendCommand("fullscreen_exit", {});
+      },
+    },
+
+    text_size: {
+      name: "Display: Adjust Text Size",
+      options: [
+        {
+          type: "dropdown",
+          id: "direction",
+          label: "Direction",
+          default: "increase",
+          choices: [
+            { id: "increase", label: "Increase" },
+            { id: "decrease", label: "Decrease" },
+          ],
+        },
+      ],
+      callback: async (event) => {
+        instance.sendCommand("text_size", {
+          direction: event.options.direction,
+        });
+      },
+    },
+
+    line_height: {
+      name: "Display: Adjust Line Height",
+      options: [
+        {
+          type: "dropdown",
+          id: "direction",
+          label: "Direction",
+          default: "increase",
+          choices: [
+            { id: "increase", label: "Increase" },
+            { id: "decrease", label: "Decrease" },
+          ],
+        },
+      ],
+      callback: async (event) => {
+        instance.sendCommand("line_height", {
+          direction: event.options.direction,
+        });
+      },
+    },
+
+    render_history: {
+      name: "Display: Adjust History Lines",
+      options: [
+        {
+          type: "dropdown",
+          id: "direction",
+          label: "Direction",
+          default: "increase",
+          choices: [
+            { id: "increase", label: "Increase" },
+            { id: "decrease", label: "Decrease" },
+          ],
+        },
+      ],
+      callback: async (event) => {
+        instance.sendCommand("render_history", {
+          direction: event.options.direction,
+        });
+      },
+    },
+
+    text_flow: {
+      name: "Display: Text Flow Direction",
+      options: [
+        {
+          type: "dropdown",
+          id: "flow",
+          label: "Flow Direction",
+          default: "toggle",
+          choices: [{ id: "toggle", label: "Toggle" }, ...TEXT_FLOWS],
+        },
+      ],
+      callback: async (event) => {
+        instance.sendCommand("text_flow", { flow: event.options.flow });
+      },
+    },
+
+    broadcast_end: {
+      name: "Broadcast: End Broadcast",
+      options: [
+        {
+          type: "checkbox",
+          id: "confirm",
+          label: "Auto-confirm end broadcast modal",
+          default: true,
+        },
+      ],
+      callback: async (event) => {
+        instance.sendCommand("broadcast_end", {
+          confirm: Boolean(event.options.confirm),
+        });
+      },
+    },
+
+    tab_focus: {
+      name: "Browser: Focus Zip Captions Tab",
+      options: [
+        {
+          type: "checkbox",
+          id: "openIfMissing",
+          label: "Open Zip Captions if no tab is open",
+          default: true,
+        },
+      ],
+      callback: async (event) => {
+        instance.sendCommand("tab_focus", {
+          openIfMissing: Boolean(event.options.openIfMissing),
+        });
+      },
+    },
+
+    tab_navigate: {
+      name: "Browser: Navigate Tab to Route",
+      options: [
+        {
+          type: "dropdown",
+          id: "route",
+          label: "Route",
+          default: "/",
+          choices: NAVIGATE_ROUTES,
+        },
+      ],
+      callback: async (event) => {
+        instance.sendCommand("tab_navigate", { route: event.options.route });
+      },
+    },
+
+    tab_reload: {
+      name: "Browser: Reload Zip Captions Tab",
+      options: [],
+      callback: async () => {
+        instance.sendCommand("tab_reload", {});
+      },
+    },
+
+    window_state: {
+      name: "Window: Set Window State",
+      description:
+        "Programmatically sets or toggles Chrome window fullscreen/normal/maximized/minimized state without requiring a browser gesture.",
+      options: [
+        {
+          type: "dropdown",
+          id: "state",
+          label: "Window State",
+          default: "toggle_fullscreen",
+          choices: WINDOW_STATES,
+        },
+      ],
+      callback: async (event) => {
+        instance.sendCommand("window_state", { state: event.options.state });
+      },
+    },
+
+    window_popout: {
+      name: "Window: Popout / Dock Chromeless Window",
+      options: [
+        {
+          type: "dropdown",
+          id: "mode",
+          label: "Mode",
+          default: "toggle",
+          choices: [
+            { id: "toggle", label: "Toggle Popout / Dock" },
+            { id: "popout", label: "Popout (Chromeless Window)" },
+            { id: "dock", label: "Dock Back to Browser Window" },
+          ],
+        },
+        {
+          type: "checkbox",
+          id: "useBounds",
+          label: "Specify window position & size",
+          default: false,
+        },
+        {
+          type: "number",
+          id: "width",
+          label: "Width (px)",
+          default: 1280,
+          min: 200,
+          max: 7680,
+          isVisible: (options) => Boolean(options.useBounds),
+        },
+        {
+          type: "number",
+          id: "height",
+          label: "Height (px)",
+          default: 360,
+          min: 100,
+          max: 4320,
+          isVisible: (options) => Boolean(options.useBounds),
+        },
+        {
+          type: "number",
+          id: "left",
+          label: "Left X (px)",
+          default: 0,
+          min: -10000,
+          max: 20000,
+          isVisible: (options) => Boolean(options.useBounds),
+        },
+        {
+          type: "number",
+          id: "top",
+          label: "Top Y (px)",
+          default: 0,
+          min: -10000,
+          max: 20000,
+          isVisible: (options) => Boolean(options.useBounds),
+        },
+      ],
+      callback: async (event) => {
+        const params = { mode: event.options.mode };
+        if (event.options.useBounds) {
+          params.width = Number(event.options.width);
+          params.height = Number(event.options.height);
+          params.left = Number(event.options.left);
+          params.top = Number(event.options.top);
+        }
+        instance.sendCommand("window_popout", params);
+      },
+    },
+  };
+}

@@ -1,17 +1,77 @@
-# The Zip Captions Bitfocus Companion Module
----
+# Zip Captions for Bitfocus Companion
 
-In order to use this module, you must have the Zip Captions Companion Extension installed in Chrome, you can find it here: https://tinyurl.com/zipcompanion.
+Control [Zip Captions](https://zipcaptions.app) via the **Zip Captions Companion Chrome Extension (v4.0+)**.
 
-This module will only control Zip Captions on the device which Companion is running. 
+> **Backward compatibility:** Existing buttons using the legacy `Send Command` action and `caption_state` / `last_word` variables continue to work unchanged, and older v3.0 extensions remain supported for Toggle Listen and Play/Pause.
 
-The following can be controlled:
+## Setup
 
-- Play/Pause
-- Start/Stop
+1. Install the Zip Captions Companion Chrome Extension (v4.0+): https://tinyurl.com/zipcompanion
+2. Open the extension popup in Chrome and set the **Companion Host**, **Port** (default `8082`), and **Protocol** (`ws` or `wss`).
+   - Because the extension connects out from Chrome, you can run Companion either on the **same computer** (`localhost`) or on a **remote LAN host** such as CompanionPi.
+3. Open `https://zipcaptions.app` in Chrome. Optionally pin a specific tab in the extension popup when multiple Zip Captions tabs are open.
 
-The following can be shown in Companion:
+## Actions
 
-- Captions Running
-- Captions Stopped
-- Supports Variables for the last captioned word
+### Core Controls
+
+- **Listen: Start / Stop / Toggle** (works across all 11 UI languages, Web Speech & Azure)
+- **Recognition: Pause / Resume / Toggle**
+- **Clear Caption Screen** (clears history + live line across local view, broadcast peers, and OBS)
+- **Send Command (Legacy)** (`TOGGLE_LISTEN` / `PLAY_PAUSE`)
+
+### Translation
+
+- **Enable / Disable / Toggle Translation**
+- **Set Display Mode** (`Off`, `Split View`, `Translated Only`, `Original Only`, or `Cycle`)
+- **Set Target Language** (17 supported languages)
+- **Split Orientation** (`Stacked`, `Side-by-Side`, or `Toggle`)
+- **Swap Caption Panes**
+
+### Document Picture-in-Picture & Fullscreen
+
+- **Document PiP: Set Feed Content** (`Original`, `Translated`, `Split`, or `Cycle`)
+- **Document PiP: Close (Return to Window)**
+- **DOM Fullscreen: Exit**
+
+> **Browser Security Note:** Chrome requires a trusted user gesture to _open_ Document PiP (`requestWindow()`), _enter_ DOM fullscreen (`requestFullscreen()`), or perform a _first-time_ on-device translation model download.
+>
+> - To **open Document PiP** from a Stream Deck, chain **Browser: Focus Zip Captions Tab** with a local OS hotkey press (`I`, Zip Captions' default shortcut).
+> - To get **gesture-free fullscreen**, use **Window: Set Window State → Toggle Window Fullscreen**.
+> - Already-downloaded translation pairs switch seamlessly from Companion; buttons highlight amber if a pair needs a one-time download click inside Chrome.
+
+### Display & Layout
+
+- **Text Size** (`Increase` / `Decrease`)
+- **Line Height** (`Increase` / `Decrease`)
+- **History Lines** (`Increase` / `Decrease`)
+- **Text Flow Direction** (`Bottom-Up`, `Top-Down`, or `Toggle`)
+
+### Browser, Window & Broadcast
+
+- **Focus / Open Zip Captions Tab**, **Navigate Tab to Route**, **Reload Tab**
+- **Window State** (`Toggle Fullscreen`, `Fullscreen`, `Normal`, `Maximized`, `Minimized`)
+- **Window Popout / Dock** (chromeless popup window with optional width, height, X, Y bounds)
+- **Broadcast: End Broadcast** (with optional auto-confirm)
+
+## Feedbacks
+
+- `caption_state` (`running`, `paused`, `stopped`, `error`, `unknown`)
+- `extension_connected` (optional: require Zip Captions tab open)
+- `tab_route`, `caption_activity` (pulse on new words)
+- `translation_enabled`, `translation_mode`, `translation_target_language`, `translation_orientation`, `translation_pane_order`, `translation_model_status`
+- `pip_active`, `pip_content`, `fullscreen_active`
+- `text_flow`, `obs_status`, `obs_feed`, `broadcast_active`, `transcription_enabled`, `shortcuts_enabled`
+
+## Variables
+
+- **Connection & Browser:** `connection_state`, `tab_open`, `tab_focused`, `tab_route`, `window_state`, `is_popout`
+- **Recognition:** `caption_state`, `recognition_error`, `recognition_engine`, `spoken_language`, `spoken_dialect`
+- **Captions:** `last_word`, `last_translated_word`, `live_text`, `live_translated_text`, `last_line`, `last_translated_line`
+- **Translation:** `translation_enabled`, `translation_mode`, `target_language`, `split_orientation`, `pane_order`, `translation_model_status`, `translation_download_progress`
+- **PiP & Display:** `pip_supported`, `pip_active`, `pip_content`, `fullscreen_active`, `text_size`, `line_height`, `render_history`, `text_flow`, `theme`, `font_family`, `shortcuts_enabled`
+- **OBS & Broadcast:** `obs_status`, `obs_feed`, `broadcast_active`, `broadcast_room_id`, `broadcast_join_code`, `transcription_enabled`
+
+## Presets
+
+Drag-and-drop Stream Deck button presets are included under: **Core Controls**, **Translation**, **Translation Languages**, **Document PiP**, **Display & Layout**, **Window & Browser**, and **OBS & Broadcast**.
