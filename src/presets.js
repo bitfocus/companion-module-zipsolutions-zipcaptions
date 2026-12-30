@@ -559,6 +559,17 @@ export function getPresetDefinitions(label = "zipcaptions") {
           options: { mode: "toggle", useBounds: false },
         },
       ],
+      feedbacks: [
+        {
+          feedbackId: "window_popout",
+          options: {},
+          style: {
+            bgcolor: COLORS.teal,
+            color: COLORS.white,
+            text: "DOCK\nWINDOW",
+          },
+        },
+      ],
     }),
 
     nav_captions: buttonPreset({

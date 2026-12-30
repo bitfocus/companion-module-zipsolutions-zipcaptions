@@ -365,6 +365,8 @@ export function getActionDefinitions(instance) {
 
     window_popout: {
       name: "Window: Popout / Dock Chromeless Window",
+      description:
+        "Pops Zip Captions into a compact chromeless floating window (default 640×320) or docks it back into the browser window.",
       options: [
         {
           type: "dropdown",
@@ -380,14 +382,14 @@ export function getActionDefinitions(instance) {
         {
           type: "checkbox",
           id: "useBounds",
-          label: "Specify window position & size",
+          label: "Customize window position & size (default: 640×320)",
           default: false,
         },
         {
           type: "number",
           id: "width",
           label: "Width (px)",
-          default: 1280,
+          default: 640,
           min: 200,
           max: 7680,
           isVisible: (options) => Boolean(options.useBounds),
@@ -396,7 +398,7 @@ export function getActionDefinitions(instance) {
           type: "number",
           id: "height",
           label: "Height (px)",
-          default: 360,
+          default: 320,
           min: 100,
           max: 4320,
           isVisible: (options) => Boolean(options.useBounds),

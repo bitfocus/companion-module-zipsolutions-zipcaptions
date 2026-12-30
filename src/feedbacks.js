@@ -360,5 +360,18 @@ export function getFeedbackDefinitions(instance) {
       options: [],
       callback: () => Boolean(instance.state.shortcutsEnabled),
     },
+
+    window_popout: {
+      type: "boolean",
+      name: "Window Is Popout",
+      description:
+        "True when the Zip Captions tab is detached into a chromeless popout window.",
+      defaultStyle: {
+        bgcolor: COLORS.teal,
+        color: COLORS.white,
+      },
+      options: [],
+      callback: () => Boolean(instance.state.isPopout),
+    },
   };
 }
