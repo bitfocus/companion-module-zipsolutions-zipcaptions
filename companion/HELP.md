@@ -30,13 +30,18 @@ Control [Zip Captions](https://zipcaptions.app) via the **Zip Captions Companion
 
 ### Document Picture-in-Picture & Fullscreen
 
+- **Document PiP: Open / Close / Toggle** (one-button toggle for Chrome's always-on-top Document PiP overlay; optional shortcut override and focus settle delay)
 - **Document PiP: Set Feed Content** (`Original`, `Translated`, `Split`, or `Cycle`)
 - **Document PiP: Close (Return to Window)**
 - **DOM Fullscreen: Exit**
 
 > **Browser Security Note:** Chrome requires a trusted user gesture to _open_ Document PiP (`requestWindow()`), _enter_ DOM fullscreen (`requestFullscreen()`), or perform a _first-time_ on-device translation model download.
 >
-> - To **open Document PiP** from a Stream Deck, chain **Browser: Focus Zip Captions Tab** with a local OS hotkey press (`I`, Zip Captions' default shortcut).
+> - **Opening Document PiP (same machine):** **Document PiP: Open / Close / Toggle** automatically focuses the Zip Captions tab, blurs any active input, and sends the OS keystroke matching your configured `togglePip` shortcut (default `I`, auto-synced from Zip Captions).
+>   - **macOS:** Grant Companion **Accessibility** permission once in `System Settings → Privacy & Security → Accessibility` (and Automation → System Events if prompted).
+>   - **Windows:** Uses built-in PowerShell `SendKeys` (no extra install required).
+>   - **Linux:** Requires `xdotool` (e.g., `sudo apt install xdotool`).
+> - **Opening Document PiP (remote CompanionPi):** Closing PiP works over WebSocket from any machine, but OS keystroke opening only works when Companion and Chrome run on the same computer. For remote rigs, chain **Browser: Focus Zip Captions Tab** with **Bitfocus Listener** or **VICREO Listener** on the Chrome machine.
 > - To get **gesture-free fullscreen**, use **Window: Set Window State → Toggle Window Fullscreen**.
 > - Already-downloaded translation pairs switch seamlessly from Companion; buttons highlight amber if a pair needs a one-time download click inside Chrome.
 
@@ -69,7 +74,7 @@ Control [Zip Captions](https://zipcaptions.app) via the **Zip Captions Companion
 - **Recognition:** `caption_state`, `recognition_error`, `recognition_engine`, `spoken_language`, `spoken_dialect`
 - **Captions:** `last_word`, `last_translated_word`, `live_text`, `live_translated_text`, `last_line`, `last_translated_line`
 - **Translation:** `translation_enabled`, `translation_mode`, `target_language`, `split_orientation`, `pane_order`, `translation_model_status`, `translation_download_progress`
-- **PiP & Display:** `pip_supported`, `pip_active`, `pip_content`, `fullscreen_active`, `text_size`, `line_height`, `render_history`, `text_flow`, `theme`, `font_family`, `shortcuts_enabled`
+- **PiP & Display:** `pip_supported`, `pip_active`, `pip_content`, `toggle_pip_shortcut`, `fullscreen_active`, `text_size`, `line_height`, `render_history`, `text_flow`, `theme`, `font_family`, `shortcuts_enabled`
 - **OBS & Broadcast:** `obs_status`, `obs_feed`, `broadcast_active`, `broadcast_room_id`, `broadcast_join_code`, `transcription_enabled`
 
 ## Presets

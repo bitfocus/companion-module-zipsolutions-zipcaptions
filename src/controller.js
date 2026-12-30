@@ -9,6 +9,7 @@ import {
   PROTOCOL_VERSION,
 } from "./constants.js";
 import { getFeedbackDefinitions } from "./feedbacks.js";
+import { isLocalRemoteAddress, sendLocalKeystroke } from "./os-keystroke.js";
 import { getPresetDefinitions } from "./presets.js";
 import {
   applyIncomingMessage,
@@ -22,12 +23,15 @@ export class ZipCaptionsController extends InstanceBase {
     super(internal);
 
     this.wsServer = null;
-    this.clients = new Map(); // ws -> { protocolVersion: 1 | 2, clientInfo: object | null }
+    this.clients = new Map(); // ws -> { protocolVersion: 1 | 2, clientInfo: object | null, remoteAddress: string }
     this.pingInterval = null;
     this.activityTimeout = null;
     this.captionActivity = false;
     this.state = createDefaultState();
     this.feedbackIds = [];
+    this.pipOpenInProgress = false;
+    this.focusWaiters = new Set();
+    this.keystrokeRunner = sendLocalKeystroke;
   }
 
   async init(config) {
@@ -43,6 +47,7 @@ export class ZipCaptionsController extends InstanceBase {
   async destroy() {
     this.log("debug", "Destroying module...");
     this.clearActivityTimer();
+    this.clearFocusWaiters(false);
     await this.closeWebSocketServer();
   }
 
@@ -122,8 +127,34 @@ export class ZipCaptionsController extends InstanceBase {
     });
   }
 
+  clearFocusWaiters(resolvedValue = false) {
+    for (const waiter of this.focusWaiters) {
+      clearTimeout(waiter.timer);
+      waiter.resolve(resolvedValue);
+    }
+    this.focusWaiters.clear();
+  }
+
+  waitForTabFocused(timeoutMs = 1000) {
+    if (this.state.tabFocused) {
+      return Promise.resolve(true);
+    }
+    return new Promise((resolve) => {
+      const waiter = {
+        resolve,
+        timer: null,
+      };
+      waiter.timer = setTimeout(() => {
+        this.focusWaiters.delete(waiter);
+        resolve(false);
+      }, timeoutMs);
+      this.focusWaiters.add(waiter);
+    });
+  }
+
   resetDisconnectedState() {
     this.clearActivityTimer();
+    this.clearFocusWaiters(false);
     this.captionActivity = false;
     this.state = createDefaultState();
     this.syncVariables();
@@ -175,14 +206,19 @@ export class ZipCaptionsController extends InstanceBase {
       this.updateStatus(InstanceStatus.Ok, "Listening (Waiting for Extension)");
     });
 
-    server.on("connection", (ws) => {
+    server.on("connection", (ws, req) => {
       if (this.wsServer !== server) {
         ws.terminate();
         return;
       }
 
+      const remoteAddress = req?.socket?.remoteAddress || "";
       this.log("info", "Chrome Extension connected.");
-      this.clients.set(ws, { protocolVersion: 1, clientInfo: null });
+      this.clients.set(ws, {
+        protocolVersion: 1,
+        clientInfo: null,
+        remoteAddress,
+      });
       this.updateStatus(InstanceStatus.Ok, "Connected to Extension");
       this.startPingInterval();
       this.setVariableValues({ connection_state: "connected" });
@@ -197,9 +233,11 @@ export class ZipCaptionsController extends InstanceBase {
         }
 
         if (result.kind === "hello") {
+          const prev = this.clients.get(ws) || {};
           this.clients.set(ws, {
             protocolVersion: result.protocolVersion,
             clientInfo: result.clientInfo,
+            remoteAddress: prev.remoteAddress || "",
           });
           this.log(
             "info",
@@ -228,6 +266,9 @@ export class ZipCaptionsController extends InstanceBase {
           if (result.changedKeys.length > 0) {
             this.syncVariables();
             this.refreshAllFeedbacks();
+          }
+          if (this.state.tabFocused === true) {
+            this.clearFocusWaiters(true);
           }
           if (result.hadCaptionActivity) {
             this.pulseCaptionActivity();
@@ -270,6 +311,146 @@ export class ZipCaptionsController extends InstanceBase {
         );
       }
     });
+  }
+
+  hasLocalV2Client() {
+    let hasAny = false;
+    let hasV2 = false;
+    let hasLocalV2 = false;
+    const remoteAddresses = [];
+
+    for (const [client, meta] of this.clients.entries()) {
+      if (client.readyState !== WebSocket.OPEN) continue;
+      hasAny = true;
+      if (meta.remoteAddress) {
+        remoteAddresses.push(meta.remoteAddress);
+      }
+      if (meta.protocolVersion >= PROTOCOL_VERSION) {
+        hasV2 = true;
+        if (isLocalRemoteAddress(meta.remoteAddress)) {
+          hasLocalV2 = true;
+        }
+      }
+    }
+
+    return { hasAny, hasV2, hasLocalV2, remoteAddresses };
+  }
+
+  async toggleDocumentPip({
+    mode = "toggle",
+    shortcutKey = "",
+    focusDelayMs = 150,
+  } = {}) {
+    if (this.clients.size === 0) {
+      this.log("warn", "Cannot toggle Document PiP: No extension connected.");
+      return;
+    }
+
+    const shouldClose =
+      mode === "close" || (mode === "toggle" && this.state.pipActive);
+    const shouldOpen =
+      mode === "open" || (mode === "toggle" && !this.state.pipActive);
+
+    if (shouldClose) {
+      if (mode === "close" && !this.state.pipActive) {
+        this.log(
+          "debug",
+          "Document PiP appears closed; sending idempotent pip_close.",
+        );
+      }
+      this.sendCommand("pip_close", {});
+      return;
+    }
+
+    if (shouldOpen) {
+      if (mode === "open" && this.state.pipActive) {
+        this.log("debug", "Document PiP is already open.");
+        return;
+      }
+      if (this.pipOpenInProgress) {
+        this.log(
+          "debug",
+          "Document PiP open already in progress; ignoring duplicate trigger.",
+        );
+        return;
+      }
+
+      const { hasV2, hasLocalV2, remoteAddresses } = this.hasLocalV2Client();
+      if (!hasV2) {
+        this.log(
+          "warn",
+          "Cannot open Document PiP: Requires Zip Captions Companion Extension v4.0+.",
+        );
+        return;
+      }
+      if (!hasLocalV2) {
+        this.log(
+          "warn",
+          `Cannot open Document PiP remotely (connected from ${remoteAddresses.join(", ") || "unknown"}). Local OS keystroke opening only works when Companion and Chrome run on the same machine; use Bitfocus Listener or VICREO Listener for remote hosts.`,
+        );
+        return;
+      }
+
+      if (!this.state.tabOpen) {
+        this.log(
+          "warn",
+          "Cannot open Document PiP: No Zip Captions tab is open.",
+        );
+        return;
+      }
+      if (this.state.tabRoute && this.state.tabRoute !== "captions") {
+        this.log(
+          "warn",
+          `Cannot open Document PiP: Zip Captions tab must be on the main captions screen (/) rather than "${this.state.tabRoute}".`,
+        );
+        return;
+      }
+      if (this.state.pipSupported === false) {
+        this.log(
+          "warn",
+          "Cannot open Document PiP: Connected browser does not support Document Picture-in-Picture.",
+        );
+        return;
+      }
+      if (this.state.shortcutsEnabled === false) {
+        this.log(
+          "warn",
+          "Cannot open Document PiP via hotkey: Keyboard shortcuts are disabled in Zip Captions Settings.",
+        );
+        return;
+      }
+
+      const effectiveShortcut =
+        (typeof shortcutKey === "string" && shortcutKey.trim()) ||
+        this.state.togglePipShortcut ||
+        "KeyI";
+      const parsedDelay = Number(focusDelayMs);
+      const settleMs = Math.max(
+        50,
+        Math.min(2000, Number.isFinite(parsedDelay) ? parsedDelay : 150),
+      );
+
+      this.pipOpenInProgress = true;
+      try {
+        const focusPromise = this.state.tabFocused
+          ? Promise.resolve(true)
+          : this.waitForTabFocused(1000);
+        this.sendCommand("tab_focus", {
+          openIfMissing: false,
+          blurActiveElement: true,
+        });
+        await focusPromise;
+        await new Promise((resolve) => setTimeout(resolve, settleMs));
+        await this.keystrokeRunner(effectiveShortcut);
+      } catch (err) {
+        this.log(
+          "warn",
+          `Failed to trigger Document PiP hotkey (${effectiveShortcut}): ${err.message}`,
+        );
+      } finally {
+        this.pipOpenInProgress = false;
+      }
+    }
   }
 
   sendCommand(action, params = {}) {

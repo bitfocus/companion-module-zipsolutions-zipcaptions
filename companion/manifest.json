@@ -19,7 +19,10 @@
     "type": "node26",
     "api": "nodejs-ipc",
     "apiVersion": "2.0.0",
-    "entrypoint": "../index.js"
+    "entrypoint": "../index.js",
+    "permissions": {
+      "child-process": true
+    }
   },
   "manufacturer": "Zip Solutions",
   "products": ["Zip Captions"],

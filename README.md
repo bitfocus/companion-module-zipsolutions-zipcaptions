@@ -4,6 +4,7 @@ Control [Zip Captions](https://zipcaptions.app) from Bitfocus Companion using th
 
 - Extension: https://tinyurl.com/zipcompanion
 - Module setup & custom module instructions: https://github.com/bitfocus/companion/wiki/How-to-use-a-module-that-is-not-included-in-Companion-build
+- Includes a one-button **Document PiP: Open / Close / Toggle** action (auto-detects Zip Captions' `togglePip` shortcut for same-machine OS hotkey opening; requires Accessibility permission on macOS and `xdotool` on Linux).
 - Full action, feedback, variable, preset, and LAN/CompanionPi instructions are in [`companion/HELP.md`](./companion/HELP.md).
 
 ## Development

@@ -48,6 +48,7 @@ export function getVariableDefinitions() {
     { name: "Document PiP Supported", variableId: "pip_supported" },
     { name: "Document PiP Active", variableId: "pip_active" },
     { name: "Document PiP Content Mode", variableId: "pip_content" },
+    { name: "Document PiP Shortcut Key", variableId: "toggle_pip_shortcut" },
     { name: "DOM Fullscreen Active", variableId: "fullscreen_active" },
 
     // Display & Layout

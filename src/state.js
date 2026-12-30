@@ -46,6 +46,7 @@ const DEFAULT_STATE = {
   theme: "",
   fontFamily: "",
   shortcutsEnabled: true,
+  togglePipShortcut: "KeyI",
 
   // OBS & Broadcast
   obsStatus: "none",
@@ -104,6 +105,8 @@ const STATE_FIELD_VALIDATORS = {
   theme: (v) => (typeof v === "string" ? v : undefined),
   fontFamily: (v) => (typeof v === "string" ? v : undefined),
   shortcutsEnabled: (v) => (typeof v === "boolean" ? v : undefined),
+  togglePipShortcut: (v) =>
+    typeof v === "string" && v.trim() ? v.trim() : undefined,
 
   obsStatus: (v) => (typeof v === "string" ? v : undefined),
   obsFeed: (v) => (typeof v === "string" ? v : undefined),
@@ -155,6 +158,7 @@ export function stateToVariableValues(state, extensionConnected) {
     pip_supported: state.pipSupported,
     pip_active: state.pipActive,
     pip_content: state.pipContent,
+    toggle_pip_shortcut: state.togglePipShortcut,
     fullscreen_active: state.fullscreenActive,
 
     text_size: state.textSize,

@@ -5,6 +5,12 @@ import WebSocket from "ws";
 import { ZipCaptionsController } from "../src/controller.js";
 import { getActionDefinitions } from "../src/actions.js";
 import { getFeedbackDefinitions } from "../src/feedbacks.js";
+import {
+  buildKeystrokeCommand,
+  isLocalRemoteAddress,
+  resolveShortcutKey,
+  sendLocalKeystroke,
+} from "../src/os-keystroke.js";
 import { getPresetDefinitions } from "../src/presets.js";
 import {
   applyIncomingMessage,
@@ -31,6 +37,9 @@ function createTestInstance() {
   instance.captionActivity = false;
   instance.state = createDefaultState();
   instance.feedbackIds = [];
+  instance.pipOpenInProgress = false;
+  instance.focusWaiters = new Set();
+  instance.keystrokeRunner = sendLocalKeystroke;
   Object.defineProperty(instance, "label", {
     value: "zipcaptions",
     configurable: true,
@@ -309,6 +318,151 @@ test("WebSocket round-trip handles v2 commands, legacy v1 fallback, disconnect r
     harness.getStatuses().some((s) => String(s.msg).includes("already in use")),
     false,
   );
+
+  await instance.destroy();
+});
+
+test("os-keystroke resolves allowed shortcuts, builds safe platform commands, and detects loopback addresses", () => {
+  assert.equal(resolveShortcutKey("KeyI")?.macKeyCode, 34);
+  assert.equal(resolveShortcutKey("i")?.code, "KeyI");
+  assert.equal(resolveShortcutKey("I")?.code, "KeyI");
+  assert.equal(resolveShortcutKey("Equal")?.winSendKeys, "=");
+  assert.equal(resolveShortcutKey("+")?.code, "Equal");
+  assert.equal(resolveShortcutKey("BracketLeft")?.winSendKeys, "{[}");
+  assert.equal(resolveShortcutKey("[")?.code, "BracketLeft");
+
+  assert.equal(resolveShortcutKey("F12"), null);
+  assert.equal(resolveShortcutKey("i; rm -rf /"), null);
+  assert.equal(resolveShortcutKey(""), null);
+  assert.equal(resolveShortcutKey("Ctrl+I"), null);
+
+  const macCmd = buildKeystrokeCommand("KeyI", "darwin");
+  assert.equal(macCmd.file, "osascript");
+  assert.deepEqual(macCmd.args, [
+    "-e",
+    'tell application "System Events" to key code 34',
+  ]);
+
+  const winKey = buildKeystrokeCommand("i", "win32");
+  assert.equal(winKey.file, "powershell.exe");
+  assert.ok(winKey.args[winKey.args.length - 1].includes("SendWait('i')"));
+
+  const winBracket = buildKeystrokeCommand("[", "win32");
+  assert.ok(
+    winBracket.args[winBracket.args.length - 1].includes("SendWait('{[}')"),
+  );
+
+  const winQuote = buildKeystrokeCommand("Quote", "win32");
+  assert.ok(winQuote.args[winQuote.args.length - 1].includes("SendWait('''')"));
+
+  const linuxCmd = buildKeystrokeCommand("i", "linux");
+  assert.equal(linuxCmd.file, "xdotool");
+  assert.deepEqual(linuxCmd.args, ["key", "--clearmodifiers", "i"]);
+
+  assert.throws(() => buildKeystrokeCommand("i; whoami", "linux"));
+
+  assert.equal(isLocalRemoteAddress("127.0.0.1"), true);
+  assert.equal(isLocalRemoteAddress("::1"), true);
+  assert.equal(isLocalRemoteAddress("::ffff:127.0.0.1"), true);
+  assert.equal(isLocalRemoteAddress("192.168.1.50"), false);
+  assert.equal(isLocalRemoteAddress("::ffff:10.0.0.5"), false);
+});
+
+test("toggleDocumentPip handles close, local open with focus wait, override, and guards", async () => {
+  const harness = createTestInstance();
+  const { instance } = harness;
+  const sentMessages = [];
+  const keystrokes = [];
+
+  const mockClient = {
+    readyState: WebSocket.OPEN,
+    send: (payload) => sentMessages.push(JSON.parse(payload)),
+  };
+
+  instance.keystrokeRunner = async (key) => {
+    keystrokes.push(key);
+  };
+
+  // Remote client: close still works over WebSocket without calling keystrokeRunner
+  instance.clients.set(mockClient, {
+    protocolVersion: 2,
+    clientInfo: { client: "zipkeys", version: "4.0.0" },
+    remoteAddress: "192.168.1.99",
+  });
+  instance.state = {
+    ...createDefaultState(),
+    tabOpen: true,
+    tabRoute: "captions",
+    pipSupported: true,
+    pipActive: true,
+    shortcutsEnabled: true,
+    togglePipShortcut: "KeyK",
+  };
+
+  await instance.toggleDocumentPip({ mode: "toggle" });
+  assert.equal(sentMessages[sentMessages.length - 1]?.action, "pip_close");
+  assert.equal(keystrokes.length, 0);
+
+  // Remote client: open is rejected with a warning
+  instance.state.pipActive = false;
+  await instance.toggleDocumentPip({ mode: "open" });
+  assert.equal(keystrokes.length, 0);
+  assert.ok(
+    harness
+      .getLogs()
+      .some((l) => l.level === "warn" && l.msg.includes("192.168.1.99")),
+  );
+
+  // Switch to local v2 client and test guards
+  instance.clients.set(mockClient, {
+    protocolVersion: 2,
+    clientInfo: { client: "zipkeys", version: "4.0.0" },
+    remoteAddress: "::ffff:127.0.0.1",
+  });
+
+  // Guard: shortcutsEnabled === false
+  instance.state.shortcutsEnabled = false;
+  await instance.toggleDocumentPip({ mode: "open" });
+  assert.equal(keystrokes.length, 0);
+  instance.state.shortcutsEnabled = true;
+
+  // Guard: tabRoute !== 'captions'
+  instance.state.tabRoute = "settings";
+  await instance.toggleDocumentPip({ mode: "open" });
+  assert.equal(keystrokes.length, 0);
+  instance.state.tabRoute = "captions";
+
+  // Guard: pipSupported === false
+  instance.state.pipSupported = false;
+  await instance.toggleDocumentPip({ mode: "open" });
+  assert.equal(keystrokes.length, 0);
+  instance.state.pipSupported = true;
+
+  // Local open sends tab_focus with blurActiveElement, waits for tabFocused, then runs auto shortcut
+  instance.state.tabFocused = false;
+  const openPromise = instance.toggleDocumentPip({
+    mode: "toggle",
+    focusDelayMs: 50,
+  });
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.deepEqual(sentMessages[sentMessages.length - 1], {
+    v: 2,
+    type: "command",
+    action: "tab_focus",
+    params: { openIfMissing: false, blurActiveElement: true },
+  });
+  instance.state.tabFocused = true;
+  instance.clearFocusWaiters(true);
+  await openPromise;
+  assert.deepEqual(keystrokes, ["KeyK"]);
+
+  // Explicit shortcut override takes precedence
+  await instance.toggleDocumentPip({
+    mode: "open",
+    shortcutKey: "KeyM",
+    focusDelayMs: 50,
+  });
+  assert.deepEqual(keystrokes, ["KeyK", "KeyM"]);
 
   await instance.destroy();
 });

@@ -172,6 +172,48 @@ export function getActionDefinitions(instance) {
       },
     },
 
+    pip_toggle: {
+      name: "Document PiP: Open / Close / Toggle",
+      description:
+        "Opens, closes, or toggles Chrome's always-on-top Document PiP overlay. Closing works anywhere over WebSocket; opening focuses Zip Captions and sends the PiP shortcut locally (requires Companion and Chrome on the same machine, plus macOS Accessibility permission on macOS).",
+      options: [
+        {
+          type: "dropdown",
+          id: "mode",
+          label: "Action",
+          default: "toggle",
+          choices: [
+            { id: "toggle", label: "Toggle (Open / Close)" },
+            { id: "open", label: "Open Document PiP (Local OS Hotkey)" },
+            { id: "close", label: "Close Document PiP" },
+          ],
+        },
+        {
+          type: "textinput",
+          id: "shortcutKey",
+          label: "Shortcut Key Override (blank = auto from Zip Captions)",
+          default: "",
+          isVisible: (options) => options.mode !== "close",
+        },
+        {
+          type: "number",
+          id: "focusDelayMs",
+          label: "Focus Settle Delay (ms)",
+          default: 150,
+          min: 50,
+          max: 2000,
+          isVisible: (options) => options.mode !== "close",
+        },
+      ],
+      callback: async (event) => {
+        await instance.toggleDocumentPip({
+          mode: event.options.mode,
+          shortcutKey: event.options.shortcutKey,
+          focusDelayMs: event.options.focusDelayMs,
+        });
+      },
+    },
+
     pip_content: {
       name: "Document PiP: Set Feed Content",
       options: [

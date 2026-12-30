@@ -349,6 +349,30 @@ export function getPresetDefinitions(label = "zipcaptions") {
     }),
 
     // --- Document PiP ---
+    pip_toggle: buttonPreset({
+      category: "Document PiP",
+      name: "Toggle Document PiP",
+      text: "OPEN\nPiP",
+      bgcolor: COLORS.slate,
+      actions: [
+        {
+          actionId: "pip_toggle",
+          options: { mode: "toggle", shortcutKey: "", focusDelayMs: 150 },
+        },
+      ],
+      feedbacks: [
+        {
+          feedbackId: "pip_active",
+          options: {},
+          style: {
+            bgcolor: COLORS.teal,
+            color: COLORS.white,
+            text: "PiP ON\nCLOSE",
+          },
+        },
+      ],
+    }),
+
     pip_close: buttonPreset({
       category: "Document PiP",
       name: "Close PiP (Return)",
