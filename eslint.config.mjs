@@ -75,4 +75,16 @@ export default [
       ],
     },
   },
+  // Allow Node.js built-in test runner in test files
+  {
+    files: ["test/**/*.js"],
+    rules: {
+      "n/no-unsupported-features/node-builtins": [
+        "error",
+        {
+          ignores: ["test"],
+        },
+      ],
+    },
+  },
 ];
