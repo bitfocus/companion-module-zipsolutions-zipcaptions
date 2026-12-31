@@ -14,6 +14,8 @@ export function getVariableDefinitions() {
     { name: "Recognition Engine", variableId: "recognition_engine" },
     { name: "Spoken Language", variableId: "spoken_language" },
     { name: "Spoken Dialect", variableId: "spoken_dialect" },
+    { name: "Audio Input Level (%)", variableId: "audio_level" },
+    { name: "Audio Signal Active", variableId: "audio_active" },
 
     // Captions
     { name: "Last Captioned Word", variableId: "last_word" },
@@ -66,6 +68,7 @@ export function getVariableDefinitions() {
     { name: "Broadcast Active", variableId: "broadcast_active" },
     { name: "Broadcast Room ID", variableId: "broadcast_room_id" },
     { name: "Broadcast Join Code", variableId: "broadcast_join_code" },
+    { name: "Broadcast Connected Viewers", variableId: "broadcast_viewers" },
     { name: "Transcription Enabled", variableId: "transcription_enabled" },
   ];
 }

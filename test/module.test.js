@@ -4,6 +4,7 @@ import test from "node:test";
 import WebSocket from "ws";
 import { ZipCaptionsController } from "../src/controller.js";
 import { getActionDefinitions } from "../src/actions.js";
+import { renderAudioMeterImage } from "../src/audio-meter.js";
 import { getFeedbackDefinitions } from "../src/feedbacks.js";
 import {
   buildKeystrokeCommand,
@@ -35,6 +36,8 @@ function createTestInstance() {
   instance.pingInterval = null;
   instance.activityTimeout = null;
   instance.captionActivity = false;
+  instance.audioPeakLevel = 0;
+  instance.audioPeakTimer = null;
   instance.state = createDefaultState();
   instance.feedbackIds = [];
   instance.pipOpenInProgress = false;
@@ -487,5 +490,178 @@ test("toggleDocumentPip handles close, local open with focus wait, override, and
   });
   assert.deepEqual(keystrokes, ["KeyK", "KeyM", "KeyK", "KeyK"]);
 
+  await instance.destroy();
+});
+
+test("renderAudioMeterImage returns valid RGBA buffers and peak-hold pixels for all 3 styles", () => {
+  for (const style of ["bar_bottom", "bar_right", "full_meter"]) {
+    const res = renderAudioMeterImage({
+      level: 50,
+      peakLevel: 90,
+      style,
+      buttonWidth: 72,
+      buttonHeight: 72,
+    });
+    assert.equal(res.imageBufferEncoding.pixelFormat, "RGBA");
+    const pos = res.imageBufferPosition;
+    assert.equal(
+      res.imageBuffer.length,
+      pos.width * pos.height * 4,
+      `Buffer size mismatch for ${style}`,
+    );
+    // Peak hold pixel (255, 255, 255, 255) should exist when peakLevel > level
+    let hasWhitePeak = false;
+    for (let i = 0; i < res.imageBuffer.length; i += 4) {
+      if (
+        res.imageBuffer[i] === 255 &&
+        res.imageBuffer[i + 1] === 255 &&
+        res.imageBuffer[i + 2] === 255 &&
+        res.imageBuffer[i + 3] === 255
+      ) {
+        hasWhitePeak = true;
+        break;
+      }
+    }
+    assert.equal(hasWhitePeak, true, `Expected white peak pixel for ${style}`);
+  }
+
+  // Exact preset count with the 4 new presets (54 + 4 = 58)
+  const presets = getPresetDefinitions("zipcaptions");
+  assert.equal(Object.keys(presets).length, 58);
+});
+
+test("audio-only updates use fast-path feedbacks and broadcast_start/toggle dispatch properly", async () => {
+  const harness = createTestInstance();
+  const { instance } = harness;
+  const port = 19082 + Math.floor(Math.random() * 1000);
+
+  await instance.init({ port });
+  await once(instance.wsServer, "listening");
+
+  const v2Messages = [];
+  const client = new WebSocket(`ws://127.0.0.1:${port}/`);
+  client.on("message", (data) => v2Messages.push(data.toString()));
+  await once(client, "open");
+
+  client.send(
+    JSON.stringify({
+      v: 2,
+      type: "hello",
+      client: "zipkeys",
+      version: "4.0.0",
+    }),
+  );
+  await new Promise((resolve) => setTimeout(resolve, 50));
+
+  // Initial full state update
+  client.send(
+    JSON.stringify({
+      v: 2,
+      type: "state",
+      state: {
+        captionState: "running",
+        broadcastActive: false,
+        broadcastViewers: 12,
+      },
+    }),
+  );
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  assert.equal(harness.getVariableValues().broadcast_viewers, 12);
+
+  // Clear recorded checks, then send audio-only delta
+  const checksBefore = harness.getCheckedFeedbacks().length;
+  client.send(
+    JSON.stringify({
+      v: 2,
+      type: "state",
+      state: { audioLevel: 92 },
+    }),
+  );
+  await new Promise((resolve) => setTimeout(resolve, 50));
+
+  assert.equal(harness.getVariableValues().audio_level, 92);
+  assert.equal(harness.getVariableValues().audio_active, true);
+  assert.equal(instance.audioPeakLevel, 92);
+
+  const newChecks = harness.getCheckedFeedbacks().slice(checksBefore);
+  assert.deepEqual(newChecks, [
+    ["audio_meter", "audio_level_threshold", "audio_silence"],
+  ]);
+
+  const feedbacks = harness.getFeedbacks();
+  assert.equal(
+    feedbacks.audio_level_threshold.callback({
+      options: { comparison: "gte", threshold: 85 },
+    }),
+    true,
+  );
+  assert.equal(
+    feedbacks.audio_silence.callback({ options: { threshold: 5 } }),
+    false,
+  );
+
+  // Drop audioLevel to 2% while running -> silence warning true
+  instance.state.audioLevel = 2;
+  assert.equal(
+    feedbacks.audio_silence.callback({ options: { threshold: 5 } }),
+    true,
+  );
+
+  // broadcast_start dispatches start options
+  const actions = harness.getActions();
+  await actions.broadcast_start.callback({
+    options: {
+      roomMode: "specific",
+      roomId: "studio-a",
+      requireJoinCode: "require",
+      autoAcceptModal: true,
+    },
+  });
+  // broadcast_toggle while idle -> broadcast_start
+  await actions.broadcast_toggle.callback({
+    options: {
+      roomMode: "anonymous",
+      roomId: "",
+      requireJoinCode: "none",
+      autoAcceptModal: false,
+      confirmEnd: true,
+    },
+  });
+  // broadcast_toggle while broadcasting -> broadcast_end
+  instance.state.broadcastActive = true;
+  await actions.broadcast_toggle.callback({
+    options: { confirmEnd: false },
+  });
+  await new Promise((resolve) => setTimeout(resolve, 50));
+
+  const parsedCmds = v2Messages
+    .filter((m) => m.startsWith("{"))
+    .map((m) => JSON.parse(m));
+  assert.ok(
+    parsedCmds.some(
+      (c) =>
+        c.action === "broadcast_start" &&
+        c.params.roomMode === "specific" &&
+        c.params.roomId === "studio-a" &&
+        c.params.requireJoinCode === "require",
+    ),
+  );
+  assert.ok(
+    parsedCmds.some(
+      (c) =>
+        c.action === "broadcast_start" &&
+        c.params.roomMode === "anonymous" &&
+        c.params.requireJoinCode === "none",
+    ),
+  );
+  assert.ok(
+    parsedCmds.some(
+      (c) => c.action === "broadcast_end" && c.params.confirm === false,
+    ),
+  );
+
+  const closePromise = once(client, "close");
+  client.close();
+  await closePromise;
   await instance.destroy();
 });

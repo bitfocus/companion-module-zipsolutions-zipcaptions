@@ -1,4 +1,6 @@
+import { renderAudioMeterImage } from "./audio-meter.js";
 import {
+  AUDIO_METER_STYLES,
   CAPTION_STATES,
   COLORS,
   MODEL_STATUSES,
@@ -372,6 +374,109 @@ export function getFeedbackDefinitions(instance) {
       },
       options: [],
       callback: () => Boolean(instance.state.isPopout),
+    },
+
+    audio_meter: {
+      type: "advanced",
+      name: "Audio Level VU Meter",
+      description:
+        "Draws a segmented green/amber/red RGBA audio meter bar directly on the Stream Deck button (with optional peak hold).",
+      options: [
+        {
+          type: "dropdown",
+          id: "style",
+          label: "Meter Style",
+          default: "bar_bottom",
+          choices: AUDIO_METER_STYLES,
+        },
+        {
+          type: "checkbox",
+          id: "showPeak",
+          label: "Show peak hold indicator",
+          default: true,
+        },
+      ],
+      callback: (feedback) => {
+        const level = instance.state.audioLevel || 0;
+        const peak = feedback.options.showPeak
+          ? Math.max(level, instance.audioPeakLevel || 0)
+          : 0;
+        return renderAudioMeterImage({
+          level,
+          peakLevel: peak,
+          style: feedback.options.style || "bar_bottom",
+          buttonWidth: feedback.image?.width || 72,
+          buttonHeight: feedback.image?.height || 72,
+        });
+      },
+    },
+
+    audio_level_threshold: {
+      type: "boolean",
+      name: "Audio Level Threshold",
+      description:
+        "Changes button style when the audio input level meets or exceeds (or falls below) a threshold (0-100%).",
+      defaultStyle: {
+        bgcolor: COLORS.red,
+        color: COLORS.white,
+      },
+      options: [
+        {
+          type: "dropdown",
+          id: "comparison",
+          label: "Condition",
+          default: "gte",
+          choices: [
+            { id: "gte", label: "At or above (>=)" },
+            { id: "lte", label: "At or below (<=)" },
+          ],
+        },
+        {
+          type: "number",
+          id: "threshold",
+          label: "Threshold (%)",
+          default: 85,
+          min: 0,
+          max: 100,
+        },
+      ],
+      callback: (feedback) => {
+        const level = instance.state.audioLevel || 0;
+        const threshold = Number(feedback.options.threshold ?? 85);
+        return feedback.options.comparison === "lte"
+          ? level <= threshold
+          : level >= threshold;
+      },
+    },
+
+    audio_silence: {
+      type: "boolean",
+      name: "Audio Silence Warning",
+      description:
+        "True when captions or broadcast are live, but the audio level is below the silence threshold.",
+      defaultStyle: {
+        bgcolor: COLORS.amber,
+        color: COLORS.black,
+      },
+      options: [
+        {
+          type: "number",
+          id: "threshold",
+          label: "Silence Threshold (%)",
+          default: 5,
+          min: 1,
+          max: 50,
+        },
+      ],
+      callback: (feedback) => {
+        const active =
+          instance.state.captionState === "running" ||
+          Boolean(instance.state.broadcastActive);
+        if (!active) return false;
+        const level = instance.state.audioLevel || 0;
+        const threshold = Number(feedback.options.threshold ?? 5);
+        return level < threshold;
+      },
     },
   };
 }

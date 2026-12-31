@@ -1,4 +1,6 @@
 import {
+  BROADCAST_JOIN_CODE_MODES,
+  BROADCAST_ROOM_MODES,
   CHOICES_COMMANDS,
   NAVIGATE_ROUTES,
   PIP_CONTENT_ACTION_CHOICES,
@@ -326,6 +328,104 @@ export function getActionDefinitions(instance) {
       ],
       callback: async (event) => {
         instance.sendCommand("text_flow", { flow: event.options.flow });
+      },
+    },
+
+    broadcast_start: {
+      name: "Broadcast: Start Broadcast",
+      description:
+        "Navigates to /stream (opening Zip Captions if needed), selects the configured room and join-code mode, and starts broadcasting.",
+      options: [
+        {
+          type: "dropdown",
+          id: "roomMode",
+          label: "Room Selection",
+          default: "default",
+          choices: BROADCAST_ROOM_MODES,
+        },
+        {
+          type: "textinput",
+          id: "roomId",
+          label: "Room ID (when Specific Room ID is selected)",
+          default: "",
+          isVisible: (options) => options.roomMode === "specific",
+        },
+        {
+          type: "dropdown",
+          id: "requireJoinCode",
+          label: "Join Code Requirement",
+          default: "default",
+          choices: BROADCAST_JOIN_CODE_MODES,
+        },
+        {
+          type: "checkbox",
+          id: "autoAcceptModal",
+          label: "Auto-accept first-time peer connection notice",
+          default: true,
+        },
+      ],
+      callback: async (event) => {
+        instance.sendCommand("broadcast_start", {
+          roomMode: event.options.roomMode || "default",
+          roomId: String(event.options.roomId || "").trim(),
+          requireJoinCode: event.options.requireJoinCode || "default",
+          autoAcceptModal: event.options.autoAcceptModal !== false,
+        });
+      },
+    },
+
+    broadcast_toggle: {
+      name: "Broadcast: Start / End Toggle",
+      description:
+        "Starts a Zip Captions broadcast when idle, or ends the active broadcast when live.",
+      options: [
+        {
+          type: "dropdown",
+          id: "roomMode",
+          label: "Room Selection (when starting)",
+          default: "default",
+          choices: BROADCAST_ROOM_MODES,
+        },
+        {
+          type: "textinput",
+          id: "roomId",
+          label: "Room ID (when Specific Room ID is selected)",
+          default: "",
+          isVisible: (options) => options.roomMode === "specific",
+        },
+        {
+          type: "dropdown",
+          id: "requireJoinCode",
+          label: "Join Code Requirement (when starting)",
+          default: "default",
+          choices: BROADCAST_JOIN_CODE_MODES,
+        },
+        {
+          type: "checkbox",
+          id: "autoAcceptModal",
+          label: "Auto-accept first-time peer connection notice",
+          default: true,
+        },
+        {
+          type: "checkbox",
+          id: "confirmEnd",
+          label: "Auto-confirm end broadcast modal",
+          default: true,
+        },
+      ],
+      callback: async (event) => {
+        if (instance.state.broadcastActive) {
+          instance.sendCommand("broadcast_end", {
+            confirm: event.options.confirmEnd !== false,
+          });
+        } else {
+          instance.sendCommand("broadcast_start", {
+            roomMode: event.options.roomMode || "default",
+            roomId: String(event.options.roomId || "").trim(),
+            requireJoinCode: event.options.requireJoinCode || "default",
+            autoAcceptModal: event.options.autoAcceptModal !== false,
+          });
+        }
       },
     },
 

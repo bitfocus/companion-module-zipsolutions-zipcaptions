@@ -74,6 +74,72 @@ export function getPresetDefinitions(label = "zipcaptions") {
       ],
     }),
 
+    listen_with_meter: buttonPreset({
+      category: "Core Controls",
+      name: "Listen / Stop (with VU Meter)",
+      text: `LISTEN\n${v("caption_state")}`,
+      size: "14",
+      bgcolor: COLORS.slate,
+      actions: [{ actionId: "listen_control", options: { mode: "toggle" } }],
+      feedbacks: [
+        {
+          feedbackId: "caption_state",
+          options: { state: "running" },
+          style: {
+            bgcolor: COLORS.green,
+            color: COLORS.white,
+            text: "LIVE\nSTOP",
+          },
+        },
+        {
+          feedbackId: "caption_state",
+          options: { state: "paused" },
+          style: {
+            bgcolor: COLORS.amber,
+            color: COLORS.black,
+            text: "PAUSED\nSTOP",
+          },
+        },
+        {
+          feedbackId: "caption_state",
+          options: { state: "error" },
+          style: {
+            bgcolor: COLORS.red,
+            color: COLORS.white,
+            text: "MIC\nERROR",
+          },
+        },
+        {
+          feedbackId: "audio_meter",
+          options: { style: "bar_right", showPeak: true },
+        },
+      ],
+    }),
+
+    audio_meter: buttonPreset({
+      category: "Core Controls",
+      name: "Audio Level VU Meter",
+      text: `MIC\n${v("audio_level")}%`,
+      size: "18",
+      bgcolor: COLORS.darkBg,
+      feedbacks: [
+        {
+          feedbackId: "audio_silence",
+          options: { threshold: 5 },
+          style: { bgcolor: COLORS.amber, color: COLORS.black },
+        },
+        {
+          feedbackId: "audio_level_threshold",
+          options: { comparison: "gte", threshold: 85 },
+          style: { bgcolor: COLORS.red, color: COLORS.white },
+        },
+        {
+          feedbackId: "audio_meter",
+          options: { style: "full_meter", showPeak: true },
+        },
+      ],
+    }),
+
     pause_toggle: buttonPreset({
       category: "Core Controls",
       name: "Pause / Resume",
@@ -678,6 +744,65 @@ export function getPresetDefinitions(label = "zipcaptions") {
           feedbackId: "broadcast_active",
           options: {},
           style: { bgcolor: COLORS.red, color: COLORS.white },
+        },
+      ],
+    }),
+
+    broadcast_start: buttonPreset({
+      category: "OBS & Broadcast",
+      name: "Start Broadcast",
+      text: "START\nSHARE",
+      bgcolor: COLORS.teal,
+      actions: [
+        {
+          actionId: "broadcast_start",
+          options: {
+            roomMode: "default",
+            roomId: "",
+            requireJoinCode: "default",
+            autoAcceptModal: true,
+          },
+        },
+      ],
+      feedbacks: [
+        {
+          feedbackId: "broadcast_active",
+          options: {},
+          style: {
+            bgcolor: COLORS.red,
+            color: COLORS.white,
+            text: `LIVE\n${v("broadcast_join_code")}`,
+          },
+        },
+      ],
+    }),
+
+    broadcast_toggle: buttonPreset({
+      category: "OBS & Broadcast",
+      name: "Start / End Broadcast",
+      text: "START\nSHARE",
+      bgcolor: COLORS.teal,
+      actions: [
+        {
+          actionId: "broadcast_toggle",
+          options: {
+            roomMode: "default",
+            roomId: "",
+            requireJoinCode: "default",
+            autoAcceptModal: true,
+            confirmEnd: true,
+          },
+        },
+      ],
+      feedbacks: [
+        {
+          feedbackId: "broadcast_active",
+          options: {},
+          style: {
+            bgcolor: COLORS.red,
+            color: COLORS.white,
+            text: `END\n${v("broadcast_join_code")}`,
+          },
         },
       ],
     }),

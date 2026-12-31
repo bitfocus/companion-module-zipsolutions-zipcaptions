@@ -57,12 +57,19 @@ Control [Zip Captions](https://zipcaptions.app) via the **Zip Captions Companion
 - **Focus / Open Zip Captions Tab**, **Navigate Tab to Route**, **Reload Tab**
 - **Window State** (`Toggle Fullscreen`, `Fullscreen`, `Normal`, `Maximized`, `Minimized`)
 - **Window Popout / Dock** (chromeless popup window with optional width, height, X, Y bounds)
+- **Broadcast: Start Broadcast** (opens `/stream?tabIndex=1`, optionally chooses default/anonymous/specific room ID, join-code mode, and auto-accepts the one-time peer notice)
+- **Broadcast: Start / End Toggle** (one-button broadcast toggle showing the live join code when active)
 - **Broadcast: End Broadcast** (with optional auto-confirm)
+
+> **Audio Meter Note:** `audio_level` (`0–100%` RMS magnitude) is sampled at ~10 Hz with peak hold from Zip Captions' existing desktop Web Audio meter—no extra microphone prompt is needed. Because Zip Captions drives its meter with `requestAnimationFrame`, Chrome throttles updates if the Zip Captions tab is completely hidden behind another tab; keep it visible, popped out, or in Document PiP for full responsiveness.
 
 ## Feedbacks
 
 - `caption_state` (`running`, `paused`, `stopped`, `error`, `unknown`)
 - `extension_connected` (optional: require Zip Captions tab open)
+- `audio_meter` (advanced RGBA segmented green/amber/red VU bar with peak hold: `bar_bottom`, `bar_right`, `full_meter`)
+- `audio_level_threshold` (highlight when audio level is `>=` or `<=` a threshold %, e.g. hot/clipping alert)
+- `audio_silence` (warning when captions/broadcast are live but audio level stays below threshold)
 - `tab_route`, `caption_activity` (pulse on new words)
 - `translation_enabled`, `translation_mode`, `translation_target_language`, `translation_orientation`, `translation_pane_order`, `translation_model_status`
 - `pip_active`, `pip_content`, `fullscreen_active`
@@ -71,11 +78,11 @@ Control [Zip Captions](https://zipcaptions.app) via the **Zip Captions Companion
 ## Variables
 
 - **Connection & Browser:** `connection_state`, `tab_open`, `tab_focused`, `tab_route`, `window_state`, `is_popout`
-- **Recognition:** `caption_state`, `recognition_error`, `recognition_engine`, `spoken_language`, `spoken_dialect`
+- **Recognition & Audio:** `caption_state`, `recognition_error`, `recognition_engine`, `spoken_language`, `spoken_dialect`, `audio_level`, `audio_active`
 - **Captions:** `last_word`, `last_translated_word`, `live_text`, `live_translated_text`, `last_line`, `last_translated_line`
 - **Translation:** `translation_enabled`, `translation_mode`, `target_language`, `split_orientation`, `pane_order`, `translation_model_status`, `translation_download_progress`
 - **PiP & Display:** `pip_supported`, `pip_active`, `pip_content`, `toggle_pip_shortcut`, `fullscreen_active`, `text_size`, `line_height`, `render_history`, `text_flow`, `theme`, `font_family`, `shortcuts_enabled`
-- **OBS & Broadcast:** `obs_status`, `obs_feed`, `broadcast_active`, `broadcast_room_id`, `broadcast_join_code`, `transcription_enabled`
+- **OBS & Broadcast:** `obs_status`, `obs_feed`, `broadcast_active`, `broadcast_room_id`, `broadcast_join_code`, `broadcast_viewers`, `transcription_enabled`
 
 ## Presets
 

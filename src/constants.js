@@ -4,6 +4,7 @@ export const PROTOCOL_VERSION = 2;
 export const DEFAULT_PORT = 8082;
 export const PING_INTERVAL_MS = 10000;
 export const CAPTION_ACTIVITY_MS = 1500;
+export const AUDIO_PEAK_HOLD_MS = 900;
 export const MAX_TEXT_LENGTH = 200;
 
 export const COLORS = {
@@ -137,6 +138,24 @@ export const WINDOW_STATES = [
   { id: "normal", label: "Normal" },
   { id: "maximized", label: "Maximized" },
   { id: "minimized", label: "Minimized" },
+];
+
+export const AUDIO_METER_STYLES = [
+  { id: "bar_bottom", label: "Horizontal Bar (Bottom)" },
+  { id: "bar_right", label: "Vertical Bar (Right Edge)" },
+  { id: "full_meter", label: "Wide VU Meter (Lower Third)" },
+];
+
+export const BROADCAST_ROOM_MODES = [
+  { id: "default", label: "Default / Static Room" },
+  { id: "anonymous", label: "Anonymous Room" },
+  { id: "specific", label: "Specific Room ID" },
+];
+
+export const BROADCAST_JOIN_CODE_MODES = [
+  { id: "default", label: "Keep Room Default" },
+  { id: "require", label: "Require Join Code" },
+  { id: "none", label: "No Join Code (Allow Anonymous)" },
 ];
 
 export const LEGACY_COMMAND_MAP = {

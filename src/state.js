@@ -14,6 +14,7 @@ const DEFAULT_STATE = {
   recognitionEngine: "unknown",
   spokenLanguage: "",
   spokenDialect: "",
+  audioLevel: 0,
 
   // Captions
   lastWord: "",
@@ -54,6 +55,7 @@ const DEFAULT_STATE = {
   broadcastActive: false,
   broadcastRoomId: "",
   broadcastJoinCode: "",
+  broadcastViewers: 0,
   transcriptionEnabled: false,
 };
 
@@ -70,6 +72,10 @@ const STATE_FIELD_VALIDATORS = {
   recognitionEngine: (v) => (typeof v === "string" ? v : undefined),
   spokenLanguage: (v) => (typeof v === "string" ? v : undefined),
   spokenDialect: (v) => (typeof v === "string" ? v : undefined),
+  audioLevel: (v) =>
+    typeof v === "number" && Number.isFinite(v)
+      ? Math.max(0, Math.min(100, Math.round(v)))
+      : undefined,
 
   lastWord: (v) => (typeof v === "string" ? truncateText(v) : undefined),
   lastTranslatedWord: (v) =>
@@ -113,6 +119,10 @@ const STATE_FIELD_VALIDATORS = {
   broadcastActive: (v) => (typeof v === "boolean" ? v : undefined),
   broadcastRoomId: (v) => (typeof v === "string" ? v : undefined),
   broadcastJoinCode: (v) => (typeof v === "string" ? v : undefined),
+  broadcastViewers: (v) =>
+    typeof v === "number" && Number.isFinite(v)
+      ? Math.max(0, Math.round(v))
+      : undefined,
   transcriptionEnabled: (v) => (typeof v === "boolean" ? v : undefined),
 };
 
@@ -139,6 +149,8 @@ export function stateToVariableValues(state, extensionConnected) {
     recognition_engine: state.recognitionEngine,
     spoken_language: state.spokenLanguage,
     spoken_dialect: state.spokenDialect,
+    audio_level: state.audioLevel,
+    audio_active: state.audioLevel > 0,
 
     last_word: state.lastWord,
     last_translated_word: state.lastTranslatedWord,
@@ -174,6 +186,7 @@ export function stateToVariableValues(state, extensionConnected) {
     broadcast_active: state.broadcastActive,
     broadcast_room_id: state.broadcastRoomId,
     broadcast_join_code: state.broadcastJoinCode,
+    broadcast_viewers: state.broadcastViewers,
     transcription_enabled: state.transcriptionEnabled,
   };
 }

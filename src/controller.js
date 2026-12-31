@@ -2,6 +2,7 @@ import { InstanceBase, InstanceStatus } from "@companion-module/base";
 import WebSocket, { WebSocketServer } from "ws";
 import { getActionDefinitions } from "./actions.js";
 import {
+  AUDIO_PEAK_HOLD_MS,
   CAPTION_ACTIVITY_MS,
   DEFAULT_PORT,
   LEGACY_COMMAND_MAP,
@@ -27,6 +28,8 @@ export class ZipCaptionsController extends InstanceBase {
     this.pingInterval = null;
     this.activityTimeout = null;
     this.captionActivity = false;
+    this.audioPeakLevel = 0;
+    this.audioPeakTimer = null;
     this.state = createDefaultState();
     this.feedbackIds = [];
     this.pipOpenInProgress = false;
@@ -47,6 +50,7 @@ export class ZipCaptionsController extends InstanceBase {
   async destroy() {
     this.log("debug", "Destroying module...");
     this.clearActivityTimer();
+    this.clearAudioPeakTimer();
     this.clearFocusWaiters(false);
     await this.closeWebSocketServer();
   }
@@ -86,6 +90,43 @@ export class ZipCaptionsController extends InstanceBase {
     if (this.activityTimeout) {
       clearTimeout(this.activityTimeout);
       this.activityTimeout = null;
+    }
+  }
+
+  clearAudioPeakTimer() {
+    if (this.audioPeakTimer) {
+      clearTimeout(this.audioPeakTimer);
+      this.audioPeakTimer = null;
+    }
+  }
+
+  updateAudioPeak(level) {
+    const safeLevel = Math.max(
+      0,
+      Math.min(100, Math.round(Number(level) || 0)),
+    );
+    const active =
+      this.state.captionState === "running" || this.state.broadcastActive;
+
+    if (!active && safeLevel === 0) {
+      this.clearAudioPeakTimer();
+      this.audioPeakLevel = 0;
+      return;
+    }
+
+    if (safeLevel >= this.audioPeakLevel) {
+      this.audioPeakLevel = safeLevel;
+      this.clearAudioPeakTimer();
+      if (safeLevel > 0) {
+        this.audioPeakTimer = setTimeout(() => {
+          this.audioPeakTimer = null;
+          const current = this.state.audioLevel || 0;
+          if (this.audioPeakLevel !== current) {
+            this.audioPeakLevel = current;
+            this.checkFeedbacks("audio_meter");
+          }
+        }, AUDIO_PEAK_HOLD_MS);
+      }
     }
   }
 
@@ -154,8 +195,10 @@ export class ZipCaptionsController extends InstanceBase {
 
   resetDisconnectedState() {
     this.clearActivityTimer();
+    this.clearAudioPeakTimer();
     this.clearFocusWaiters(false);
     this.captionActivity = false;
+    this.audioPeakLevel = 0;
     this.state = createDefaultState();
     this.syncVariables();
     this.refreshAllFeedbacks();
@@ -263,7 +306,28 @@ export class ZipCaptionsController extends InstanceBase {
 
         if (result.kind === "state") {
           this.state = result.nextState;
-          if (result.changedKeys.length > 0) {
+          if (
+            result.changedKeys.length === 1 &&
+            result.changedKeys[0] === "audioLevel"
+          ) {
+            this.updateAudioPeak(this.state.audioLevel);
+            this.setVariableValues({
+              audio_level: this.state.audioLevel,
+              audio_active: this.state.audioLevel > 0,
+            });
+            this.checkFeedbacks(
+              "audio_meter",
+              "audio_level_threshold",
+              "audio_silence",
+            );
+          } else if (result.changedKeys.length > 0) {
+            if (
+              result.changedKeys.includes("audioLevel") ||
+              result.changedKeys.includes("captionState") ||
+              result.changedKeys.includes("broadcastActive")
+            ) {
+              this.updateAudioPeak(this.state.audioLevel);
+            }
             this.syncVariables();
             this.refreshAllFeedbacks();
           }
